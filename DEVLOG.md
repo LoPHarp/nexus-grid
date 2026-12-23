@@ -75,3 +75,8 @@
 - Also: My Worker no longer grows past the window (the activity log scrolls inside its panel) and scrollbars are dark.
 - Checked: real drags by the logo and the empty strip and a double click on X11 (openbox) and Wayland (Weston), before and after. `pytest`: 45 passed (new: a real drag by the logo, and the bar logic at two widths with a stub API).
 - Not verified: Windows and macOS by hand (only the page logic with the stub). Tokens: not recorded, the session was shared with other work. Delegated to free models: nothing.
+
+## 2026-12-23 - Release v0.2.1
+- Done: the top bar fix merged into `main`, release v0.2.1 published by Denys, README download links point to it.
+- CI: Linux and Windows built at once; the macOS job was cancelled in the runner queue, so the first run failed. Re-running that job alone passed, and all three files are attached to the release.
+- Not verified: the released files were not started by hand. Tokens: not recorded, the session was shared with other work. Delegated to free models: nothing.

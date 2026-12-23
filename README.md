@@ -63,10 +63,10 @@ python3 -m venv .venv && .venv/bin/pip install -r requirements-dev.txt
 ## Desktop client
 The desktop client is the dashboard page in a native window ([pywebview](https://pywebview.flowrl.com/)) with the Python worker running beside it. **My Worker** shows the local worker (load gauge, current task with live tile preview, stats, connection settings, log); **Observer** shows the whole cluster. The page is bundled in the executable, so it opens even while the free host sleeps.
 
-Downloads ([v0.2.0 release](https://github.com/LoPHarp/nexus-grid/releases/tag/v0.2.0), built by GitHub Actions):
-[Windows](https://github.com/LoPHarp/nexus-grid/releases/download/v0.2.0/nexus-worker-Windows.exe) ·
-[macOS, Apple silicon](https://github.com/LoPHarp/nexus-grid/releases/download/v0.2.0/nexus-worker-macOS) ·
-[Linux x86-64](https://github.com/LoPHarp/nexus-grid/releases/download/v0.2.0/nexus-worker-Linux)
+Downloads ([v0.2.1 release](https://github.com/LoPHarp/nexus-grid/releases/tag/v0.2.1), built by GitHub Actions):
+[Windows](https://github.com/LoPHarp/nexus-grid/releases/download/v0.2.1/nexus-worker-Windows.exe) ·
+[macOS, Apple silicon](https://github.com/LoPHarp/nexus-grid/releases/download/v0.2.1/nexus-worker-macOS) ·
+[Linux x86-64](https://github.com/LoPHarp/nexus-grid/releases/download/v0.2.1/nexus-worker-Linux)
 
 **Build status: the Linux binary was built by CI and I ran it by hand. The Windows and macOS binaries were produced by CI (GitHub Actions) and have not been run manually.** None are code-signed.
 
