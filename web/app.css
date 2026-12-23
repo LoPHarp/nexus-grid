@@ -50,6 +50,7 @@ button { cursor:pointer; }
 /* ---------- top bar ---------- */
 #topbar { position:sticky; top:0; z-index:30; height:56px; display:flex; align-items:center; gap:12px; padding:0 20px;
   background:rgba(5,8,17,.82); -webkit-backdrop-filter:blur(24px) saturate(160%); backdrop-filter:blur(24px) saturate(160%); border-bottom:1px solid var(--border-subtle); }
+#topbar.winbar { user-select:none; -webkit-user-select:none; cursor:default; }
 .logo { display:flex; align-items:center; gap:10px; font:700 18px/20px var(--font-ui); letter-spacing:.01em; white-space:nowrap; }
 .logo b { font-weight:400; color:var(--text-secondary); }
 .logo svg { width:28px; height:28px; }

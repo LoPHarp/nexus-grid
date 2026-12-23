@@ -108,6 +108,7 @@ What this honestly shows:
 | Optional `X-API-Key` is enforced only when the server sets one; metrics history | `tests/test_auth_history.py` |
 | Mosaic, graph and charts keep redrawing after Observer / My Worker / Demo Mode (real mouse, headless Chrome, normal and reduced motion) | `.venv/bin/python -m pytest tests/test_ui_headless.py` |
 | Native window: view switch, connect/disconnect, kill by click, native save of PNG and zip | `.venv/bin/python -m pytest tests/test_desktop_window.py` (needs a display) |
+| The window moves by the whole top bar (not by its controls), double click maximizes | `tests/test_ui_headless.py -k top_bar`; real drag: `tests/test_desktop_window.py` (needs X11, a window manager and `xdotool`) |
 | Image batch: resize, convert, zip download, bytes not stored in the job record | `tests/test_image.py` |
 | Ask the cluster: cache, model failure fallback, rate limit, recorded answers | `tests/test_ai.py` |
 | Actual token spend | `TOKEN_LOG.md`, produced by `tools/log_tokens.sh` |

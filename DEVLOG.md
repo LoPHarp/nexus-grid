@@ -68,3 +68,9 @@
 - CI: first run of the pywebview build failed on Windows (`$PWD` in Git Bash is not a native path for PyInstaller's `--add-data`) -> `os.path.abspath` from Python. Linux and Windows builds then passed; the macOS runner sat in the queue until the run was cancelled -> `fail-fast: false`, tag run retried.
 - Render: the push at the end of the bug-fix round took several minutes to deploy; verified afterwards on the live URL: no key needed (`POST /api/jobs` -> 201), Demo Mode, kill-by-click ("Killed Atlas-01 (demo)") and no AUTH banner, checked with real mouse events in headless Chrome.
 - Delegated to free models: nothing.
+
+## 2026-12-23 - Desktop window: move it by the top bar
+- Reported: the window cannot be dragged by the top bar. Reproduced with real mouse events: on X11 only the empty strip between the status and the view switch worked (the drag region was one empty span, hidden in the compact layout); on Wayland (Weston) nothing worked, because pywebview moves the window by setting its position and Wayland does not let an application do that.
+- Done: the whole bar except its controls moves the window, double click maximizes or restores. Linux asks the window manager to do the move (`QWindow.startSystemMove`); Windows and macOS keep pywebview's drag region, now on the whole bar. The maximized flag follows the window events, so it stays right when the window manager changes the state.
+- Checked: real drags by the logo and the empty strip and a double click on X11 (openbox) and Wayland (Weston), before and after. `pytest`: 43 passed (new: a real drag by the logo, and the bar logic at two widths with a stub API).
+- Not verified: Windows and macOS by hand (only the page logic with the stub). Tokens: not recorded, the session was shared with other work. Delegated to free models: nothing.

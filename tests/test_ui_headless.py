@@ -203,3 +203,45 @@ def test_mosaic_follows_the_job_the_cluster_is_working_on_when_a_second_job_is_q
             await p.wait_for("window.__probe().job.id === 2", 60, "mosaic never followed the second job")
             await p.wait_for("window.__probe().job.done > 0", 20, "second job shows no progress")
     asyncio.run(go())
+
+
+# A stand-in for pywebview.api, plus a copy of pywebview's drag-region walk (webview/js/customize.js): it counts moves it would start.
+STUB = """
+window.calls = []; window.regionMoves = 0; window.maxed = false;
+window.pywebview = { api: { get_config: async () => ({ desktop: true, url: location.origin, name: "t", key: "", auto_reconnect: true, platform: "x", native_move: %s }),
+  state: async () => ({ state: "stopped", log: [], log_len: 0, maximized: window.maxed }),
+  start_move: async () => calls.push("move"), toggle_maximize: async () => calls.push("max"), minimize: async () => calls.push("min") } };
+addEventListener("DOMContentLoaded", () => document.body.addEventListener("mousedown", e => { if (e.target.closest(".pywebview-drag-region")) regionMoves++; }));
+"""
+
+
+@pytest.mark.parametrize("native", [True, False])
+@pytest.mark.parametrize("width", [1280, 520])
+def test_top_bar_moves_the_window_except_on_its_controls(server, native, width):
+    port = server()
+
+    async def go():
+        async with Page(free_port()) as p:
+            await p.goto(f"http://127.0.0.1:{port}/", w=width, init=STUB % ("true" if native else "false"))
+
+            async def drag(sel, clicks=1):
+                x, y = await p.js(f"(()=>{{const r=document.querySelector({json.dumps(sel)}).getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]}})()")
+                await p.js("calls.length = 0; regionMoves = 0")
+                mouse = lambda t, dx=0, **k: p.cmd("Input.dispatchMouseEvent", type=t, x=x + dx, y=y, button="left", **k)
+                for n in range(1, clicks + 1):
+                    await mouse("mousePressed", clickCount=n, buttons=1)
+                    if clicks == 1:
+                        for dx in (2, 5, 9):
+                            await mouse("mouseMoved", dx, buttons=1)
+                    await mouse("mouseReleased", 9 if clicks == 1 else 0, clickCount=n)
+                return [c for c in await p.js("calls") if c != "min"], await p.js("regionMoves")
+
+            moved = (["move"], 0) if native else ([], 1)
+            for sel in (".logo", "#conn-text"):
+                assert await drag(sel) == moved, sel
+            for sel in ("#demo-btn", "[data-mode=worker]", "#settings-btn", "#w-min"):
+                assert await drag(sel) == ([], 0), sel
+            assert (await drag(".logo", clicks=2))[0] == ["max"]
+            await p.js("maxed = true"); await asyncio.sleep(0.8)
+            assert await drag(".logo") == ((["move"], 0) if native else ([], 0))    # maximized: only a window manager can un-maximize on drag
+    asyncio.run(go())

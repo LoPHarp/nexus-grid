@@ -732,7 +732,25 @@ async function initDesktop() {
   $$("#c-url,#c-key,#c-name,#c-btn,#ar").forEach(e => e.disabled = false);
   if (cfg.url && cfg.url !== S.base) { S.base = cfg.url.replace(/\/$/, ""); startConn(); }
   $("#w-min").onclick = () => a.minimize(); $("#w-max").onclick = () => a.toggle_maximize(); $("#w-close").onclick = () => a.close();
+  initWindowDrag(a, cfg.native_move);
   setInterval(pollWorker, 500);
+}
+/* The whole top bar moves the frameless window, except its controls. Linux: the window manager does the move.
+   Windows and macOS: pywebview's drag region, which listens on <body>, so stopping the event here cancels the move. */
+function initWindowDrag(a, native) {
+  const bar = $("#topbar"), control = e => e.target.closest("button, input, .seg, #keybox, #winctl");
+  bar.classList.add("winbar"); if (!native) bar.classList.add("pywebview-drag-region");
+  let from = null;
+  bar.addEventListener("mousedown", e => {
+    if (e.button || control(e)) { e.stopPropagation(); return; }
+    if (native) from = [e.screenX, e.screenY]; else if (MW.maximized) e.stopPropagation();
+  });
+  addEventListener("mouseup", () => from = null);
+  addEventListener("mousemove", e => {                          // a few pixels of slack keep the double click working
+    if (!from || !(e.buttons & 1) || Math.hypot(e.screenX - from[0], e.screenY - from[1]) < 4) return;
+    from = null; a.start_move();
+  });
+  bar.addEventListener("dblclick", e => { if (!control(e)) a.toggle_maximize(); });
 }
 function setSwitch(on) { $("#ar").setAttribute("aria-checked", on); $("#ar-lbl").textContent = on ? "ON" : "OFF"; }
 $("#ar").onclick = () => { const on = $("#ar").getAttribute("aria-checked") !== "true"; setSwitch(on); S.desktop && S.desktop.set_auto_reconnect(on); };
@@ -752,7 +770,7 @@ function logLine(en) { return `<div class="li k-${en.kind}"><span class="tm">${e
 async function pollWorker() {
   if (!S.desktop) return;
   let st; try { st = await S.desktop.state(MW.since); } catch (e) { return; }
-  MW.since = st.log_len;
+  MW.since = st.log_len; MW.maximized = st.maximized;
   if (st.log.length) for (const en of st.log) { $("#log-a").insertAdjacentHTML("afterbegin", logLine(en)); $("#log-b").insertAdjacentHTML("afterbegin", logLine(en)); }
   const [cls, txt] = BADGE[st.state] || BADGE.offline;
   $("#c-badge").className = "badge " + cls; $("#c-badge").textContent = st.state === "online" ? txt + (st.task ? "Computing" : "Idle") : txt;

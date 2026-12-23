@@ -38,11 +38,12 @@ class LocalWorker:
         self._stats, self._log, self._thread, self._loop, self._task = {"state": "stopped"}, [], None, None, None
         self._window = None
         self._maximized = False
+        self._mover = None                         # Qt helper that starts a native window move (Linux only)
         self._save_dir = None                      # tests: write saved files here instead of opening a dialog
 
     # ---- worker control ----
     def get_config(self):
-        return {"desktop": True, **self._cfg, "key": self._key, "platform": sys.platform}
+        return {"desktop": True, **self._cfg, "key": self._key, "platform": sys.platform, "native_move": self._mover is not None}
 
     def connect(self, url, key, name):
         if self._thread and self._thread.is_alive():
@@ -66,6 +67,7 @@ class LocalWorker:
     def state(self, since=0):
         s = dict(self._stats)
         s["log"], s["log_len"] = self._log[since:], len(self._log)
+        s["maximized"] = self._maximized
         s["uptime_s"] = round(time.time() - s["since"]) if s.get("since") and s.get("state") == "online" else 0
         return s
 
@@ -94,13 +96,43 @@ class LocalWorker:
         self._window.minimize()
 
     def toggle_maximize(self):
-        (self._window.restore if self._maximized else self._window.maximize)()
-        self._maximized = not self._maximized
+        (self._window.restore if self._maximized else self._window.maximize)()    # the window events update the flag
+
+    def start_move(self):
+        """Hand the window to the window manager while the mouse button is down (Linux). Wayland ignores an application that
+        sets its own position, so pywebview's drag region does nothing there; this also gives snapping and un-maximizing."""
+        if self._mover:
+            self._mover.request.emit()
 
     def close(self):
         self._window.destroy()
 
     # ---- internals ----
+    def _attach(self, window):
+        self._window = window
+
+        def flag(on):
+            self._maximized = on
+        window.events.maximized += lambda: flag(True)
+        window.events.restored += lambda: flag(False)
+        if sys.platform == "linux":
+            window.events.before_show += self._make_mover
+
+    def _make_mover(self):
+        try:
+            from qtpy import QtCore
+            native = self._window.native
+
+            class Mover(QtCore.QObject):
+                request = QtCore.Signal()
+
+            mover = Mover()
+            mover.moveToThread(native.thread())
+            mover.request.connect(lambda: native.windowHandle().startSystemMove(), QtCore.Qt.ConnectionType.QueuedConnection)
+            self._mover = mover
+        except Exception as e:                     # not the Qt backend: the page falls back to pywebview's drag region
+            self._add_log(f"native window move unavailable: {e}", "warn")
+
     def _save(self):
         try:
             CONFIG.write_text(json.dumps(self._cfg))
@@ -139,7 +171,7 @@ def main():
     page = str(web_dir() / "index.html")
     win = webview.create_window("Nexus Grid", page, js_api=api, width=1360, height=820, min_size=(380, 640),
                                 frameless=True, easy_drag=False, background_color="#050811")
-    api._window = win
+    api._attach(win)
     api._save_dir = a.save_dir or None
 
     def after_start():
